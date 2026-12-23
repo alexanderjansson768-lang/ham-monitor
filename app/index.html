@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#8f3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>干腌火腿存储环境监测系统</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div>
+        <div class="brand">干腌火腿存储环境监测系统</div>
+        <div class="subtitle" id="statusLine">正在初始化...</div>
+      </div>
+      <button class="pill-btn" id="modeToggleBtn" type="button">
+        <span class="dot" id="connDot"></span>
+        <span id="connLabel">演示模式</span>
+      </button>
+    </header>
+
+    <!-- 报警横幅 -->
+    <section class="alarm-banner hidden" id="alarmBanner">
+      <div class="alarm-text">
+        <strong id="alarmTitle">环境异常报警</strong>
+        <span id="alarmDesc">温度或湿度超出设定区间</span>
+      </div>
+      <button class="alarm-mute-btn" id="silenceBtn" type="button">静音</button>
+    </section>
+
+    <!-- 核心温湿度卡片 -->
+    <section class="metrics-grid">
+      <article class="card metric-card" id="tempCard">
+        <div class="metric-head">
+          <span>温度</span>
+          <span class="badge" id="tempBadge">正常</span>
+        </div>
+        <div class="metric-value"><span id="tempVal">--</span><small>°C</small></div>
+        <div class="metric-range" id="tempRange">安全区间 4°C ~ 18°C</div>
+        <div class="gauge-track"><div class="gauge-fill temp-fill" id="tempBar"></div></div>
+      </article>
+
+      <article class="card metric-card" id="humCard">
+        <div class="metric-head">
+          <span>湿度</span>
+          <span class="badge" id="humBadge">正常</span>
+        </div>
+        <div class="metric-value"><span id="humVal">--</span><small>%</small></div>
+        <div class="metric-range" id="humRange">控湿区间 65% ~ 78%</div>
+        <div class="gauge-track"><div class="gauge-fill hum-fill" id="humBar"></div></div>
+      </article>
+    </section>
+
+    <!-- 历史趋势图 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>温湿度趋势</h2>
+        <div class="segmented" role="tablist">
+          <button class="seg active" data-chart="both" type="button">双曲线</button>
+          <button class="seg" data-chart="temp" type="button">温度</button>
+          <button class="seg" data-chart="hum" type="button">湿度</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span><i class="lg-temp"></i>温度 (°C)</span>
+        <span><i class="lg-hum"></i>湿度 (%)</span>
+        <span class="muted" id="historyHint">最近 2 小时采样</span>
+      </div>
+    </section>
+
+    <!-- 设备控制 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>设备控制</h2>
+        <label class="switch-inline">
+          <span>自动托管</span>
+          <input type="checkbox" id="autoModeToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="relay-grid">
+        <button class="relay-card" id="btnDehum" type="button">
+          <div class="relay-icon">💧</div>
+          <div class="relay-name">除湿机</div>
+          <div class="relay-state" id="stateDehum">已关闭</div>
+        </button>
+        <button class="relay-card" id="btnHum" type="button">
+          <div class="relay-icon">🌫️</div>
+          <div class="relay-name">加湿器</div>
+          <div class="relay-state" id="stateHum">已关闭</div>
+        </button>
+        <button class="relay-card" id="btnFan" type="button">
+          <div class="relay-icon">🌀</div>
+          <div class="relay-name">排风扇</div>
+          <div class="relay-state" id="stateFan">已关闭</div>
+        </button>
+      </div>
+      <p class="hint-text" id="controlHint">自动托管开启中：系统按回差区间自动启停设备并保护压缩机。</p>
+    </section>
+
+    <!-- 工艺阶段预设 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>工艺阶段预设</h2>
+        <span class="muted">一键下发阈值</span>
+      </div>
+      <div class="stage-grid">
+        <button class="stage-btn" data-stage="curing" type="button">
+          <strong>腌制期</strong>
+          <span>1~5°C · 75~85%</span>
+        </button>
+        <button class="stage-btn" data-stage="drying" type="button">
+          <strong>风干平衡期</strong>
+          <span>8~14°C · 65~75%</span>
+        </button>
+        <button class="stage-btn active" data-stage="aging" type="button">
+          <strong>发酵熟化期</strong>
+          <span>12~18°C · 65~78%</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 阈值与保护设置 -->
+    <section class="card">
+      <details>
+        <summary class="card-head clickable">
+          <h2>高级阈值与保护参数</h2>
+          <span class="muted">展开设置</span>
+        </summary>
+        <form id="configForm" class="config-form">
+          <div class="form-grid">
+            <label>温度上限报警 (°C)
+              <input type="number" step="0.5" id="cfgTempHigh" />
+            </label>
+            <label>温度下限报警 (°C)
+              <input type="number" step="0.5" id="cfgTempLow" />
+            </label>
+            <label>湿度高 → 开除湿 (%)
+              <input type="number" step="1" id="cfgHumHighOn" />
+            </label>
+            <label>湿度低 → 关除湿 (%)
+              <input type="number" step="1" id="cfgHumHighOff" />
+            </label>
+            <label>湿度低 → 开加湿 (%)
+              <input type="number" step="1" id="cfgHumLowOn" />
+            </label>
+            <label>湿度高 → 关加湿 (%)
+              <input type="number" step="1" id="cfgHumLowOff" />
+            </label>
+            <label>湿度超高报警 (%)
+              <input type="number" step="1" id="cfgHumAlarmHigh" />
+            </label>
+            <label>湿度超低报警 (%)
+              <input type="number" step="1" id="cfgHumAlarmLow" />
+            </label>
+            <label>最短启停间隔 (秒)
+              <input type="number" step="10" id="cfgMinSwitch" />
+            </label>
+            <label>报警延迟 (秒)
+              <input type="number" step="10" id="cfgAlarmDelay" />
+            </label>
+          </div>
+          <button class="primary-btn" type="submit">保存并下发到 ESP32</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- 设备连接设置弹窗 -->
+    <dialog class="conn-dialog" id="connDialog">
+      <h3>连接 ESP32 设备</h3>
+      <p class="hint-text">让手机和 ESP32 连在同一个 Wi-Fi 下，填入设备 IP 或 mDNS 域名即可。</p>
+      <label class="dialog-label">
+        <span>运行模式</span>
+        <select id="modeSelect">
+          <option value="sim">演示模式（模拟传感器数据）</option>
+          <option value="real">真实设备模式（连接 ESP32）</option>
+        </select>
+      </label>
+      <label class="dialog-label" id="urlField">
+        <span>ESP32 地址</span>
+        <input type="url" id="deviceUrlInput" placeholder="http://ham-monitor.local 或 http://192.168.1.123" />
+      </label>
+      <div class="dialog-actions">
+        <button class="ghost-btn" id="cancelConnBtn" type="button">取消</button>
+        <button class="primary-btn" id="saveConnBtn" type="button">确定</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "干腌火腿存储环境监测系统",
+  "short_name": "火腿环境监测",
+  "description": "干腌火腿存储环境温湿度监测与自动控制系统",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f6f3ee",
+  "theme_color": "#8f3d2e"
+}

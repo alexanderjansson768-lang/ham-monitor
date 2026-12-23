@@ -1,0 +1,12 @@
+{
+  "appId": "com.hammonitor.app",
+  "appName": "干腌火腿存储环境监测系统",
+  "webDir": "app",
+  "server": {
+    "cleartext": true,
+    "androidScheme": "http"
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}

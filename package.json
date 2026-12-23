@@ -1,0 +1,15 @@
+{
+  "name": "ham-monitor",
+  "version": "1.0.0",
+  "description": "干腌火腿存储环境监测与自动控制 App（ESP32 + Android APK）",
+  "private": true,
+  "scripts": {
+    "cap:add": "npx cap add android",
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}

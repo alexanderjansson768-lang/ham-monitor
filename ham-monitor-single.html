@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#8f3d2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  
+  <title>干腌火腿存储环境监测系统</title>
+  <style>
+:root {
+  --bg: #f6f3ee;
+  --card: #ffffff;
+  --text: #2a211d;
+  --muted: #7b6f68;
+  --line: #e9e2d8;
+  --accent: #8f3d2e;
+  --accent-soft: #f5e6e2;
+  --ok: #267d57;
+  --ok-soft: #e3f3ec;
+  --warn: #b76a15;
+  --warn-soft: #fcf0df;
+  --bad: #c0392b;
+  --bad-soft: #fde8e6;
+  --temp: #c8553d;
+  --hum: #2f7ea1;
+  --shadow: 0 6px 22px rgba(42, 33, 29, 0.06);
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.app-shell {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px 14px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px 6px;
+}
+
+.brand {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
+}
+
+.subtitle {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.dot.online { background: var(--ok); }
+.dot.offline { background: var(--bad); }
+
+.hidden { display: none !important; }
+
+.alarm-banner {
+  background: var(--bad-soft);
+  border: 1px solid #f2c0ba;
+  color: var(--bad);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.alarm-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+
+.alarm-mute-btn {
+  border: none;
+  background: var(--bad);
+  color: #fff;
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.card-head h2 {
+  font-size: 15px;
+  margin: 0;
+  font-weight: 700;
+}
+
+.clickable {
+  cursor: pointer;
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.clickable::-webkit-details-marker { display: none; }
+
+.muted {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.badge.warn { background: var(--warn-soft); color: var(--warn); }
+.badge.bad  { background: var(--bad-soft);  color: var(--bad); }
+
+.metric-value {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 8px 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-value small {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-left: 3px;
+}
+
+.metric-range {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.gauge-track {
+  height: 6px;
+  background: #f0ebe3;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  width: 50%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+.temp-fill { background: var(--temp); }
+.hum-fill  { background: var(--hum); }
+
+.segmented {
+  display: inline-flex;
+  background: #f3eee7;
+  border-radius: 10px;
+  padding: 2px;
+}
+
+.seg {
+  border: none;
+  background: transparent;
+  padding: 4px 9px;
+  font-size: 12px;
+  color: var(--muted);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.seg.active {
+  background: var(--card);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.chart-wrap {
+  width: 100%;
+  height: 170px;
+}
+#trendChart {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.chart-legend .muted { margin-left: auto; }
+.lg-temp, .lg-hum {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.lg-temp { background: var(--temp); }
+.lg-hum  { background: var(--hum); }
+
+.switch-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.switch-inline input { display: none; }
+.slider {
+  width: 40px;
+  height: 22px;
+  background: #d7cfc4;
+  border-radius: 999px;
+  position: relative;
+  transition: background 0.2s;
+}
+.slider::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+.switch-inline input:checked + .slider { background: var(--accent); }
+.switch-inline input:checked + .slider::after { transform: translateX(18px); }
+
+.relay-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.relay-card {
+  border: 1px solid var(--line);
+  background: #faf8f5;
+  border-radius: 14px;
+  padding: 12px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--text);
+  transition: all 0.18s ease;
+}
+.relay-card.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.relay-icon { font-size: 20px; }
+.relay-name { font-size: 13px; font-weight: 600; }
+.relay-state { font-size: 11px; color: var(--muted); }
+.relay-card.on .relay-state { color: var(--accent); font-weight: 600; }
+
+.hint-text {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px 0 0;
+}
+
+.stage-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.stage-btn {
+  border: 1px solid var(--line);
+  background: #faf8f5;
+  border-radius: 12px;
+  padding: 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: center;
+  cursor: pointer;
+  color: var(--text);
+}
+.stage-btn strong { font-size: 13px; }
+.stage-btn span { font-size: 11px; color: var(--muted); }
+.stage-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.stage-btn.active span { color: rgba(255, 255, 255, 0.85); }
+
+.config-form {
+  margin-top: 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.form-grid label, .dialog-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+input, select {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #faf8f5;
+}
+
+.primary-btn {
+  width: 100%;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.ghost-btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.conn-dialog {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+.conn-dialog::backdrop {
+  background: rgba(42, 33, 29, 0.45);
+}
+.conn-dialog h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.dialog-label { margin-top: 12px; }
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(42, 33, 29, 0.92);
+  color: #fff;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="topbar">
+      <div>
+        <div class="brand">干腌火腿存储环境监测系统</div>
+        <div class="subtitle" id="statusLine">正在初始化...</div>
+      </div>
+      <button class="pill-btn" id="modeToggleBtn" type="button">
+        <span class="dot" id="connDot"></span>
+        <span id="connLabel">演示模式</span>
+      </button>
+    </header>
+
+    <!-- 报警横幅 -->
+    <section class="alarm-banner hidden" id="alarmBanner">
+      <div class="alarm-text">
+        <strong id="alarmTitle">环境异常报警</strong>
+        <span id="alarmDesc">温度或湿度超出设定区间</span>
+      </div>
+      <button class="alarm-mute-btn" id="silenceBtn" type="button">静音</button>
+    </section>
+
+    <!-- 核心温湿度卡片 -->
+    <section class="metrics-grid">
+      <article class="card metric-card" id="tempCard">
+        <div class="metric-head">
+          <span>温度</span>
+          <span class="badge" id="tempBadge">正常</span>
+        </div>
+        <div class="metric-value"><span id="tempVal">--</span><small>°C</small></div>
+        <div class="metric-range" id="tempRange">安全区间 4°C ~ 18°C</div>
+        <div class="gauge-track"><div class="gauge-fill temp-fill" id="tempBar"></div></div>
+      </article>
+
+      <article class="card metric-card" id="humCard">
+        <div class="metric-head">
+          <span>湿度</span>
+          <span class="badge" id="humBadge">正常</span>
+        </div>
+        <div class="metric-value"><span id="humVal">--</span><small>%</small></div>
+        <div class="metric-range" id="humRange">控湿区间 65% ~ 78%</div>
+        <div class="gauge-track"><div class="gauge-fill hum-fill" id="humBar"></div></div>
+      </article>
+    </section>
+
+    <!-- 历史趋势图 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>温湿度趋势</h2>
+        <div class="segmented" role="tablist">
+          <button class="seg active" data-chart="both" type="button">双曲线</button>
+          <button class="seg" data-chart="temp" type="button">温度</button>
+          <button class="seg" data-chart="hum" type="button">湿度</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="chart-legend">
+        <span><i class="lg-temp"></i>温度 (°C)</span>
+        <span><i class="lg-hum"></i>湿度 (%)</span>
+        <span class="muted" id="historyHint">最近 2 小时采样</span>
+      </div>
+    </section>
+
+    <!-- 设备控制 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>设备控制</h2>
+        <label class="switch-inline">
+          <span>自动托管</span>
+          <input type="checkbox" id="autoModeToggle" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="relay-grid">
+        <button class="relay-card" id="btnDehum" type="button">
+          <div class="relay-icon">💧</div>
+          <div class="relay-name">除湿机</div>
+          <div class="relay-state" id="stateDehum">已关闭</div>
+        </button>
+        <button class="relay-card" id="btnHum" type="button">
+          <div class="relay-icon">🌫️</div>
+          <div class="relay-name">加湿器</div>
+          <div class="relay-state" id="stateHum">已关闭</div>
+        </button>
+        <button class="relay-card" id="btnFan" type="button">
+          <div class="relay-icon">🌀</div>
+          <div class="relay-name">排风扇</div>
+          <div class="relay-state" id="stateFan">已关闭</div>
+        </button>
+      </div>
+      <p class="hint-text" id="controlHint">自动托管开启中：系统按回差区间自动启停设备并保护压缩机。</p>
+    </section>
+
+    <!-- 工艺阶段预设 -->
+    <section class="card">
+      <div class="card-head">
+        <h2>工艺阶段预设</h2>
+        <span class="muted">一键下发阈值</span>
+      </div>
+      <div class="stage-grid">
+        <button class="stage-btn" data-stage="curing" type="button">
+          <strong>腌制期</strong>
+          <span>1~5°C · 75~85%</span>
+        </button>
+        <button class="stage-btn" data-stage="drying" type="button">
+          <strong>风干平衡期</strong>
+          <span>8~14°C · 65~75%</span>
+        </button>
+        <button class="stage-btn active" data-stage="aging" type="button">
+          <strong>发酵熟化期</strong>
+          <span>12~18°C · 65~78%</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 阈值与保护设置 -->
+    <section class="card">
+      <details>
+        <summary class="card-head clickable">
+          <h2>高级阈值与保护参数</h2>
+          <span class="muted">展开设置</span>
+        </summary>
+        <form id="configForm" class="config-form">
+          <div class="form-grid">
+            <label>温度上限报警 (°C)
+              <input type="number" step="0.5" id="cfgTempHigh" />
+            </label>
+            <label>温度下限报警 (°C)
+              <input type="number" step="0.5" id="cfgTempLow" />
+            </label>
+            <label>湿度高 → 开除湿 (%)
+              <input type="number" step="1" id="cfgHumHighOn" />
+            </label>
+            <label>湿度低 → 关除湿 (%)
+              <input type="number" step="1" id="cfgHumHighOff" />
+            </label>
+            <label>湿度低 → 开加湿 (%)
+              <input type="number" step="1" id="cfgHumLowOn" />
+            </label>
+            <label>湿度高 → 关加湿 (%)
+              <input type="number" step="1" id="cfgHumLowOff" />
+            </label>
+            <label>湿度超高报警 (%)
+              <input type="number" step="1" id="cfgHumAlarmHigh" />
+            </label>
+            <label>湿度超低报警 (%)
+              <input type="number" step="1" id="cfgHumAlarmLow" />
+            </label>
+            <label>最短启停间隔 (秒)
+              <input type="number" step="10" id="cfgMinSwitch" />
+            </label>
+            <label>报警延迟 (秒)
+              <input type="number" step="10" id="cfgAlarmDelay" />
+            </label>
+          </div>
+          <button class="primary-btn" type="submit">保存并下发到 ESP32</button>
+        </form>
+      </details>
+    </section>
+
+    <!-- 设备连接设置弹窗 -->
+    <dialog class="conn-dialog" id="connDialog">
+      <h3>连接 ESP32 设备</h3>
+      <p class="hint-text">让手机和 ESP32 连在同一个 Wi-Fi 下，填入设备 IP 或 mDNS 域名即可。</p>
+      <label class="dialog-label">
+        <span>运行模式</span>
+        <select id="modeSelect">
+          <option value="sim">演示模式（模拟传感器数据）</option>
+          <option value="real">真实设备模式（连接 ESP32）</option>
+        </select>
+      </label>
+      <label class="dialog-label" id="urlField">
+        <span>ESP32 地址</span>
+        <input type="url" id="deviceUrlInput" placeholder="http://ham-monitor.local 或 http://192.168.1.123" />
+      </label>
+      <div class="dialog-actions">
+        <button class="ghost-btn" id="cancelConnBtn" type="button">取消</button>
+        <button class="primary-btn" id="saveConnBtn" type="button">确定</button>
+      </div>
+    </dialog>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+(() => {
+  const STAGES = {
+    curing: {
+      label: "腌制期",
+      tempAlarmHigh: 6.0,
+      tempAlarmLow: 0.5,
+      humHighOn: 85,
+      humHighOff: 79,
+      humLowOn: 72,
+      humLowOff: 77,
+      humAlarmHigh: 92,
+      humAlarmLow: 65,
+    },
+    drying: {
+      label: "风干平衡期",
+      tempAlarmHigh: 14.0,
+      tempAlarmLow: 6.0,
+      humHighOn: 75,
+      humHighOff: 69,
+      humLowOn: 62,
+      humLowOff: 67,
+      humAlarmHigh: 82,
+      humAlarmLow: 52,
+    },
+    aging: {
+      label: "发酵熟化期",
+      tempAlarmHigh: 18.0,
+      tempAlarmLow: 4.0,
+      humHighOn: 78,
+      humHighOff: 72,
+      humLowOn: 65,
+      humLowOff: 70,
+      humAlarmHigh: 85,
+      humAlarmLow: 55,
+    },
+  };
+
+  const state = {
+    mode: localStorage.getItem("ham_mode") || "sim", // sim | real
+    deviceUrl: localStorage.getItem("ham_url") || "http://ham-monitor.local",
+    chartMode: "both",
+    online: true,
+    temp: 13.6,
+    hum: 73.2,
+    ip: "演示环境",
+    rssi: -52,
+    relays: { dehum: false, hum: false, fan: false },
+    alarm: { active: false, silenced: false, reason: "" },
+    config: {
+      stage: "aging",
+      autoMode: true,
+      ...STAGES.aging,
+      minSwitchSec: 180,
+      alarmDelaySec: 300,
+    },
+    history: [],
+    simTick: 0,
+  };
+
+  // 初始化 30 条演示历史数据
+  function seedSimHistory() {
+    state.history = [];
+    let t = 13.4;
+    let h = 73.5;
+    for (let i = 0; i < 30; i++) {
+      t += Math.sin(i / 4) * 0.25 + (Math.random() - 0.5) * 0.25;
+      h += Math.cos(i / 5) * 0.8 + (Math.random() - 0.5) * 0.9;
+      state.history.push({ ts: i * 60, temp: round1(t), hum: round1(h) });
+    }
+    state.temp = state.history[state.history.length - 1].temp;
+    state.hum = state.history[state.history.length - 1].hum;
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const round1 = (n) => Math.round(n * 10) / 10;
+  let toastTimer = null;
+
+  function showToast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  }
+
+  function normalizeUrl(url) {
+    return url.trim().replace(/\/+$/, "");
+  }
+
+  function fillConfigForm() {
+    const c = state.config;
+    $("cfgTempHigh").value = c.tempAlarmHigh;
+    $("cfgTempLow").value = c.tempAlarmLow;
+    $("cfgHumHighOn").value = c.humHighOn;
+    $("cfgHumHighOff").value = c.humHighOff;
+    $("cfgHumLowOn").value = c.humLowOn;
+    $("cfgHumLowOff").value = c.humLowOff;
+    $("cfgHumAlarmHigh").value = c.humAlarmHigh;
+    $("cfgHumAlarmLow").value = c.humAlarmLow;
+    $("cfgMinSwitch").value = c.minSwitchSec;
+    $("cfgAlarmDelay").value = c.alarmDelaySec;
+  }
+
+  function render() {
+    const c = state.config;
+    const dot = $("connDot");
+    dot.className = "dot " + (state.mode === "sim" ? "" : state.online ? "online" : "offline");
+    $("connLabel").textContent = state.mode === "sim" ? "演示模式" : state.online ? "已连接" : "离线";
+
+    const stageLabel = STAGES[c.stage]?.label || "自定义";
+    $("statusLine").textContent =
+      state.mode === "sim"
+        ? `${stageLabel} · 模拟传感器运行中`
+        : state.online
+        ? `${stageLabel} · ${state.ip} (${state.rssi} dBm)`
+        : `无法连接 ${state.deviceUrl}`;
+
+    // 报警条
+    const banner = $("alarmBanner");
+    if (state.alarm.active) {
+      banner.classList.remove("hidden");
+      $("alarmTitle").textContent = `环境异常：${state.alarm.reason}`;
+      $("alarmDesc").textContent = state.alarm.silenced ? "蜂鸣器已静音，仍请尽快检查窖房" : "蜂鸣器报警中，点击右侧静音";
+      $("silenceBtn").textContent = state.alarm.silenced ? "已静音" : "静音";
+      $("silenceBtn").disabled = state.alarm.silenced;
+    } else {
+      banner.classList.add("hidden");
+    }
+
+    // 温湿度数值与状态徽章
+    $("tempVal").textContent = state.temp.toFixed(1);
+    $("humVal").textContent = state.hum.toFixed(1);
+    $("tempRange").textContent = `安全区间 ${c.tempAlarmLow}°C ~ ${c.tempAlarmHigh}°C`;
+    $("humRange").textContent = `控湿区间 ${c.humLowOn}% ~ ${c.humHighOn}%`;
+
+    const tPct = Math.max(0, Math.min(100, ((state.temp - 0) / 30) * 100));
+    const hPct = Math.max(0, Math.min(100, state.hum));
+    $("tempBar").style.width = `${tPct}%`;
+    $("humBar").style.width = `${hPct}%`;
+
+    setBadge($("tempBadge"), state.temp, c.tempAlarmLow, c.tempAlarmHigh, "偏冷", "偏热");
+    setBadge($("humBadge"), state.hum, c.humLowOn, c.humHighOn, "偏干", "偏湿", c.humAlarmLow, c.humAlarmHigh);
+
+    // 开关与模式
+    $("autoModeToggle").checked = !!c.autoMode;
+    setRelayUI("btnDehum", "stateDehum", state.relays.dehum);
+    setRelayUI("btnHum", "stateHum", state.relays.hum);
+    setRelayUI("btnFan", "stateFan", state.relays.fan);
+    $("controlHint").textContent = c.autoMode
+      ? "自动托管开启中：系统按回差区间自动启停设备并保护压缩机。"
+      : "手动控制中：点击任意设备卡片可立即开关。";
+
+    // 阶段按钮高亮
+    document.querySelectorAll(".stage-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.stage === c.stage);
+    });
+
+    drawChart();
+  }
+
+  function setBadge(el, val, low, high, lowTxt, highTxt, hardLow, hardHigh) {
+    el.className = "badge";
+    if ((hardLow !== undefined && val < hardLow) || (hardHigh !== undefined && val > hardHigh)) {
+      el.classList.add("bad");
+      el.textContent = val < hardLow ? lowTxt : highTxt;
+    } else if (val < low) {
+      el.classList.add("warn");
+      el.textContent = lowTxt;
+    } else if (val > high) {
+      el.classList.add("warn");
+      el.textContent = highTxt;
+    } else {
+      el.textContent = "正常";
+    }
+  }
+
+  function setRelayUI(btnId, stateId, on) {
+    $(btnId).classList.toggle("on", !!on);
+    $(stateId).textContent = on ? "运行中" : "已关闭";
+  }
+
+  function drawChart() {
+    const canvas = $("trendChart");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+
+    const w = rect.width;
+    const h = rect.height;
+    const pad = { l: 30, r: 10, t: 12, b: 18 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 背景网格
+    ctx.strokeStyle = "#eee7dd";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad.t + (ph / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(w - pad.r, y);
+      ctx.stroke();
+    }
+
+    const pts = state.history;
+    if (!pts.length) return;
+
+    const showTemp = state.chartMode === "both" || state.chartMode === "temp";
+    const showHum = state.chartMode === "both" || state.chartMode === "hum";
+
+    const drawSeries = (key, minV, maxV, color, bandLow, bandHigh) => {
+      if (bandLow !== undefined && state.chartMode !== "both") {
+        const yTop = pad.t + ph * (1 - (bandHigh - minV) / (maxV - minV));
+        const yBot = pad.t + ph * (1 - (bandLow - minV) / (maxV - minV));
+        ctx.fillStyle = "rgba(38, 125, 87, 0.08)";
+        ctx.fillRect(pad.l, yTop, pw, yBot - yTop);
+      }
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      pts.forEach((p, idx) => {
+        const x = pad.l + (pts.length === 1 ? pw / 2 : (idx / (pts.length - 1)) * pw);
+        const norm = Math.max(0, Math.min(1, (p[key] - minV) / (maxV - minV)));
+        const y = pad.t + ph * (1 - norm);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // 左侧刻度
+      ctx.fillStyle = "#8a7e77";
+      ctx.font = "10px -apple-system, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      if (state.chartMode !== "both" || key === "hum") {
+        ctx.fillText(String(maxV), pad.l - 5, pad.t + 2);
+        ctx.fillText(String(Math.round((minV + maxV) / 2)), pad.l - 5, pad.t + ph / 2);
+        ctx.fillText(String(minV), pad.l - 5, pad.t + ph);
+      }
+    };
+
+    if (showHum) drawSeries("hum", 40, 100, "#2f7ea1", state.config.humLowOn, state.config.humHighOn);
+    if (showTemp) drawSeries("temp", 0, 30, "#c8553d", state.config.tempAlarmLow, state.config.tempAlarmHigh);
+  }
+
+  // 模拟模式推进
+  function stepSim() {
+    state.simTick++;
+    const c = state.config;
+    let dT = (Math.random() - 0.49) * 0.3;
+    let dH = (Math.random() - 0.48) * 1.1;
+
+    if (state.relays.dehum) dH -= 0.9;
+    if (state.relays.hum) dH += 1.0;
+    if (state.relays.fan) {
+      dT -= 0.25;
+      dH -= 0.3;
+    }
+
+    state.temp = round1(Math.max(0, Math.min(28, state.temp + dT)));
+    state.hum = round1(Math.max(40, Math.min(96, state.hum + dH)));
+
+    if (c.autoMode) {
+      if (state.hum >= c.humHighOn) {
+        state.relays.dehum = true;
+        state.relays.hum = false;
+      } else if (state.hum <= c.humHighOff) {
+        state.relays.dehum = false;
+      }
+      if (state.hum <= c.humLowOn) {
+        state.relays.hum = true;
+        state.relays.dehum = false;
+      } else if (state.hum >= c.humLowOff) {
+        state.relays.hum = false;
+      }
+      if (state.temp >= c.tempAlarmHigh || state.hum >= c.humAlarmHigh) {
+        state.relays.fan = true;
+      } else if (state.temp <= c.tempAlarmHigh - 1.5 && state.hum <= c.humHighOff) {
+        state.relays.fan = false;
+      }
+    }
+
+    let reason = "";
+    if (state.temp > c.tempAlarmHigh) reason = "温度过高";
+    else if (state.temp < c.tempAlarmLow) reason = "温度过低";
+    else if (state.hum > c.humAlarmHigh) reason = "湿度过高";
+    else if (state.hum < c.humAlarmLow) reason = "湿度过低";
+
+    if (reason) {
+      state.alarm.active = true;
+      state.alarm.reason = reason;
+    } else {
+      state.alarm.active = false;
+      state.alarm.silenced = false;
+      state.alarm.reason = "";
+    }
+
+    if (state.simTick % 2 === 0) {
+      state.history.push({ ts: Date.now() / 1000, temp: state.temp, hum: state.hum });
+      if (state.history.length > 60) state.history.shift();
+    }
+    state.online = true;
+    render();
+  }
+
+  async function fetchRealStatus() {
+    try {
+      const res = await fetch(`${normalizeUrl(state.deviceUrl)}/api/status`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.online = true;
+      state.temp = data.temp;
+      state.hum = data.hum;
+      state.ip = data.ip || state.deviceUrl;
+      state.rssi = data.rssi ?? 0;
+      state.relays = data.relays || state.relays;
+      state.alarm = data.alarm || state.alarm;
+      if (data.config) {
+        state.config = { ...state.config, ...data.config };
+        fillConfigForm();
+      }
+      render();
+    } catch (e) {
+      state.online = false;
+      render();
+    }
+  }
+
+  async function fetchRealHistory() {
+    if (state.mode !== "real") return;
+    try {
+      const res = await fetch(`${normalizeUrl(state.deviceUrl)}/api/history`, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.points)) {
+        state.history = data.points;
+        drawChart();
+      }
+    } catch (_) {}
+  }
+
+  async function sendControl(payload) {
+    if (state.mode === "sim") {
+      if (typeof payload.autoMode === "boolean") state.config.autoMode = payload.autoMode;
+      if (typeof payload.dehum === "boolean") { state.config.autoMode = false; state.relays.dehum = payload.dehum; }
+      if (typeof payload.hum === "boolean")   { state.config.autoMode = false; state.relays.hum = payload.hum; }
+      if (typeof payload.fan === "boolean")   { state.config.autoMode = false; state.relays.fan = payload.fan; }
+      render();
+      return;
+    }
+    try {
+      const res = await fetch(`${normalizeUrl(state.deviceUrl)}/api/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error();
+      await fetchRealStatus();
+    } catch (_) {
+      showToast("指令发送失败，请检查设备连接");
+    }
+  }
+
+  async function sendConfig(patch, toastMsg) {
+    state.config = { ...state.config, ...patch };
+    fillConfigForm();
+    if (state.mode === "sim") {
+      render();
+      showToast(toastMsg || "已在演示模式应用设置");
+      return;
+    }
+    try {
+      const res = await fetch(`${normalizeUrl(state.deviceUrl)}/api/config`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(state.config),
+      });
+      if (!res.ok) throw new Error();
+      showToast(toastMsg || "已保存并下发到 ESP32");
+      await fetchRealStatus();
+    } catch (_) {
+      showToast("下发失败，请确认 ESP32 在线");
+    }
+  }
+
+  async function sendSilence() {
+    if (state.mode === "sim") {
+      state.alarm.silenced = true;
+      render();
+      showToast("已静音");
+      return;
+    }
+    try {
+      await fetch(`${normalizeUrl(state.deviceUrl)}/api/silence`, { method: "POST" });
+      state.alarm.silenced = true;
+      render();
+      showToast("已静音蜂鸣器");
+    } catch (_) {
+      showToast("静音指令失败");
+    }
+  }
+
+  // 事件绑定
+  $("autoModeToggle").addEventListener("change", (e) => {
+    sendControl({ autoMode: e.target.checked });
+    showToast(e.target.checked ? "已开启自动托管" : "已切换为手动模式");
+  });
+
+  $("btnDehum").addEventListener("click", () => sendControl({ dehum: !state.relays.dehum }));
+  $("btnHum").addEventListener("click", () => sendControl({ hum: !state.relays.hum }));
+  $("btnFan").addEventListener("click", () => sendControl({ fan: !state.relays.fan }));
+  $("silenceBtn").addEventListener("click", sendSilence);
+
+  document.querySelectorAll(".seg").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".seg").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.chartMode = btn.dataset.chart;
+      drawChart();
+    });
+  });
+
+  document.querySelectorAll(".stage-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.stage;
+      const preset = STAGES[key];
+      if (!preset) return;
+      const { label, ...vals } = preset;
+      sendConfig({ stage: key, ...vals }, `已切换为「${label}」`);
+    });
+  });
+
+  $("configForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendConfig({
+      tempAlarmHigh: Number($("cfgTempHigh").value),
+      tempAlarmLow: Number($("cfgTempLow").value),
+      humHighOn: Number($("cfgHumHighOn").value),
+      humHighOff: Number($("cfgHumHighOff").value),
+      humLowOn: Number($("cfgHumLowOn").value),
+      humLowOff: Number($("cfgHumLowOff").value),
+      humAlarmHigh: Number($("cfgHumAlarmHigh").value),
+      humAlarmLow: Number($("cfgHumAlarmLow").value),
+      minSwitchSec: Number($("cfgMinSwitch").value),
+      alarmDelaySec: Number($("cfgAlarmDelay").value),
+    });
+  });
+
+  // 连接设置弹窗
+  const dialog = $("connDialog");
+  $("modeToggleBtn").addEventListener("click", () => {
+    $("modeSelect").value = state.mode;
+    $("deviceUrlInput").value = state.deviceUrl;
+    $("urlField").classList.toggle("hidden", state.mode === "sim");
+    dialog.showModal();
+  });
+  $("modeSelect").addEventListener("change", (e) => {
+    $("urlField").classList.toggle("hidden", e.target.value === "sim");
+  });
+  $("cancelConnBtn").addEventListener("click", () => dialog.close());
+  $("saveConnBtn").addEventListener("click", () => {
+    state.mode = $("modeSelect").value;
+    state.deviceUrl = normalizeUrl($("deviceUrlInput").value || "http://ham-monitor.local");
+    localStorage.setItem("ham_mode", state.mode);
+    localStorage.setItem("ham_url", state.deviceUrl);
+    dialog.close();
+    if (state.mode === "sim") {
+      seedSimHistory();
+      render();
+      showToast("已切换到演示模式");
+    } else {
+      fetchRealStatus();
+      fetchRealHistory();
+      showToast("正在连接 ESP32...");
+    }
+  });
+
+  window.addEventListener("resize", drawChart);
+
+  // 启动
+  seedSimHistory();
+  fillConfigForm();
+  render();
+
+  if (state.mode === "real") {
+    fetchRealStatus();
+    fetchRealHistory();
+  }
+
+  setInterval(() => {
+    if (state.mode === "sim") stepSim();
+    else fetchRealStatus();
+  }, 2500);
+
+  setInterval(() => {
+    if (state.mode === "real") fetchRealHistory();
+  }, 60000);
+})();
+
+</script>
+</body>
+</html>
